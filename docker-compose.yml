@@ -1,0 +1,52 @@
+services:
+  # ── Backend API ─────────────────────────────────────────────────────────────
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: secureops-backend
+    ports:
+      - "8000:8000"
+    environment:
+      - FIREWORKS_API_KEY=${FIREWORKS_API_KEY}
+      - FIREWORKS_BASE_URL=${FIREWORKS_BASE_URL:-https://api.fireworks.ai/inference/v1}
+      - PRIMARY_MODEL=${PRIMARY_MODEL:-accounts/fireworks/models/deepseek-v4-pro}
+      - FALLBACK_MODEL=${FALLBACK_MODEL:-accounts/fireworks/models/deepseek-v4-pro}
+      - AMD_GPU_ENABLED=${AMD_GPU_ENABLED:-true}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+    volumes:
+      - ./backend:/app/backend        # live reload during dev
+      - scan_results:/app/data
+    # GPU reservation for ROCm builds — uncomment when using rocm/pytorch base
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: amdgpu
+    #           capabilities: [gpu]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ── Frontend Dev Server ──────────────────────────────────────────────────────
+  frontend:
+    image: node:20-alpine
+    container_name: secureops-frontend
+    working_dir: /app
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:8000
+    command: sh -c "npm install && npm run dev"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  scan_results:
