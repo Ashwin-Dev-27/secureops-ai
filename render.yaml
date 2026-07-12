@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: secureops-backend
+    runtime: python
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: FIREWORKS_API_KEY
+        sync: false
+      - key: FIREWORKS_BASE_URL
+        value: https://api.fireworks.ai/inference/v1
+      - key: PRIMARY_MODEL
+        value: accounts/fireworks/models/deepseek-v4-pro
+      - key: FALLBACK_MODEL
+        value: accounts/fireworks/models/deepseek-v4-pro
+      - key: AMD_GPU_ENABLED
+        value: "true"
+      - key: LOG_LEVEL
+        value: info
